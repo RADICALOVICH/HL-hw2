@@ -1,0 +1,14 @@
+*
+!go.mod
+!go.sum
+!main.go
+!handlers/
+!handlers/*.go
+!metrics/
+!metrics/*.go
+!models/
+!models/*.go
+!services/
+!services/*.go
+!utils/
+!utils/*.go

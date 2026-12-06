@@ -1,0 +1,42 @@
+name: hw2-users
+
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      RATE_LIMIT: "${RATE_LIMIT:-1000}"
+      RATE_BURST: "${RATE_BURST:-100}"
+      S3_ENDPOINT: "silo:9000"
+      S3_BUCKET: "user-audit"
+      S3_ACCESS_KEY: "${S3_ACCESS_KEY:-hw2-audit}"
+      S3_SECRET_KEY: "${S3_SECRET_KEY:-hw2-audit-local-secret}"
+    depends_on:
+      silo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/metrics"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    stop_grace_period: 25s
+
+  silo:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: "${S3_ACCESS_KEY:-hw2-audit}"
+      MINIO_ROOT_PASSWORD: "${S3_SECRET_KEY:-hw2-audit-local-secret}"
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - audit-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  audit-data:
